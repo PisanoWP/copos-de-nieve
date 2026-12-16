@@ -61,6 +61,10 @@ class copos_de_nieve {
 		$this->file       = $file;
 		$this->assets_url = trailingslashit( plugins_url( 'assets', $this->file ) );
 
+		if ( is_admin() ) {
+			new copos_de_nieve_settings( $this->file );
+		}
+
 		// Load frontend CSS and print the snowflakes.
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_styles' ), 10 );
 		add_action( 'wp_footer', array( $this, 'copos_de_nieve' ) );
@@ -74,10 +78,36 @@ class copos_de_nieve {
 	 * @since   1.0.0
 	 */
 	public function enqueue_styles() {
+		if ( ! $this->should_show() ) {
+			return;
+		}
+
 		$suffix = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
 
 		wp_enqueue_style( $this->_token . '-frontend', $this->assets_url . 'css/frontend' . $suffix . '.css', array(), $this->_version );
+		$settings = copos_de_nieve_settings::get();
+		$color    = sanitize_hex_color( $settings['color'] );
+		if ( $color ) {
+			wp_add_inline_style( $this->_token . '-frontend', '.snowflake{color:' . $color . '}' );
+		}
 	} // End enqueue_styles ()
+
+	/**
+	 * Whether the current request must show the snowflakes.
+	 *
+	 * @return bool
+	 * @since  1.1.0
+	 */
+	public function should_show() {
+		$settings = copos_de_nieve_settings::get();
+
+		if ( 'selected' !== $settings['scope'] ) {
+			return true;
+		}
+
+		// is_home() covers the page chosen to list the posts.
+		return ( is_singular() || is_home() ) && in_array( get_queried_object_id(), $settings['posts'], true );
+	} // End should_show ()
 
 	/**
 	 * Print the snowflakes markup.
@@ -87,12 +117,19 @@ class copos_de_nieve {
 	 * @since   1.0.0
 	 */
 	public function copos_de_nieve() {
+		if ( ! $this->should_show() ) {
+			return;
+		}
+
+		$settings  = copos_de_nieve_settings::get();
+		$types     = copos_de_nieve_settings::types();
+		$type      = isset( $types[ $settings['type'] ] ) ? $settings['type'] : 'clasico';
 		$num_copos = 12; // One per position defined in the CSS.
 		?>
 		<div class="snowflakes" aria-hidden="true">
 			<?php for ( $i = 0; $i < $num_copos; $i++ ) { ?>
 				<div class="snowflake">
-					<div class="inner">❅</div>
+					<div class="inner"><?php echo esc_html( $types[ $type ]['char'] ); ?></div>
 				</div>
 			<?php } ?>
 		</div>

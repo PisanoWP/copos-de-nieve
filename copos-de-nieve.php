@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Copos de Nieve
- * Version: 1.0.1
+ * Version: 1.1.0
  * Plugin URI: https://github.com/PisanoWP/copos-de-nieve
  * Description: Copos de nieve cayendo por la pantalla
  * Author: Juan Carlos Gómez-Lobo
@@ -17,10 +17,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/includes/class-copos-de-nieve-settings.php';
 require_once __DIR__ . '/includes/class-copos-de-nieve.php';
 
 function copos_de_nieve() {
-	return copos_de_nieve::instance( __FILE__, '1.0.1' );
+	return copos_de_nieve::instance( __FILE__, '1.1.0' );
 }
 
 copos_de_nieve();
