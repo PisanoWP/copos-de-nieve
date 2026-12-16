@@ -71,7 +71,7 @@ class copos_de_nieve {
 	} // End __construct ()
 
 	/**
-	 * Load frontend CSS. The unminified file is used when SCRIPT_DEBUG is on.
+	 * Load frontend CSS, minified or not depending on the environment.
 	 *
 	 * @access  public
 	 * @return void
@@ -82,7 +82,7 @@ class copos_de_nieve {
 			return;
 		}
 
-		$suffix = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
+		$suffix = copos_de_nieve_settings::asset_suffix();
 
 		wp_enqueue_style( $this->_token . '-frontend', $this->assets_url . 'css/frontend' . $suffix . '.css', array(), $this->_version );
 		$settings = copos_de_nieve_settings::get();
@@ -90,6 +90,7 @@ class copos_de_nieve {
 		if ( $color ) {
 			wp_add_inline_style( $this->_token . '-frontend', '.snowflake{color:' . $color . '}' );
 		}
+		wp_add_inline_style( $this->_token . '-frontend', '.snowflake img{display:block;width:' . absint( $settings['size'] ) . 'px;max-width:none;height:auto}' );
 	} // End enqueue_styles ()
 
 	/**
@@ -124,12 +125,19 @@ class copos_de_nieve {
 		$settings  = copos_de_nieve_settings::get();
 		$types     = copos_de_nieve_settings::types();
 		$type      = isset( $types[ $settings['type'] ] ) ? $settings['type'] : 'clasico';
+		$image     = 'imagen' === $settings['type'] ? copos_de_nieve_settings::image_url( $settings['image'] ) : '';
 		$num_copos = 12; // One per position defined in the CSS.
 		?>
 		<div class="snowflakes" aria-hidden="true">
 			<?php for ( $i = 0; $i < $num_copos; $i++ ) { ?>
 				<div class="snowflake">
-					<div class="inner"><?php echo esc_html( $types[ $type ]['char'] ); ?></div>
+					<div class="inner">
+						<?php if ( $image ) : ?>
+							<img src="<?php echo esc_url( $image ); ?>" alt="">
+						<?php else : ?>
+							<?php echo esc_html( $types[ $type ]['char'] ); ?>
+						<?php endif; ?>
+					</div>
 				</div>
 			<?php } ?>
 		</div>

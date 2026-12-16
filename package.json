@@ -1,0 +1,12 @@
+{
+  "name": "copos-de-nieve",
+  "private": true,
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "build": "esbuild assets/css/frontend.css assets/js/admin.js --minify --target=es2015 --outbase=assets --outdir=assets --out-extension:.css=.min.css --out-extension:.js=.min.js",
+    "watch": "npm run build -- --watch"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

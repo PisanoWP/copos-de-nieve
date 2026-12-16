@@ -13,7 +13,12 @@ class copos_de_nieve_settings {
 	const WHITE  = '#ffffff';
 	const BLUE   = '#6cb8e8';
 
+	private $file;
+
 	public function __construct( $file ) {
+		$this->file = $file;
+
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
 		add_action( 'admin_menu', array( $this, 'add_page' ) );
 		add_action( 'admin_init', array( $this, 'register' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( $file ), array( $this, 'action_links' ) );
@@ -31,9 +36,44 @@ class copos_de_nieve_settings {
 		);
 	}
 
+	/**
+	 * URL of the custom snowflake image, or an empty string if there is none.
+	 */
+	public static function image_url( $id, $size = 'medium' ) {
+		$src = $id && wp_attachment_is_image( $id ) ? wp_get_attachment_image_src( $id, $size ) : false;
+
+		return $src ? $src[0] : '';
+	}
+
+	public function enqueue_scripts( $hook ) {
+		if ( 'settings_page_' . self::PAGE !== $hook ) {
+			return;
+		}
+
+		wp_enqueue_media();
+		wp_enqueue_script( self::PAGE . '-admin', plugins_url( 'assets/js/admin' . self::asset_suffix() . '.js', $this->file ), array( 'media-editor' ), '1.2.0', true );
+	}
+
+	/**
+	 * Suffix of the CSS and JS files to load: unminified in local, development and staging
+	 * environments (WP_ENVIRONMENT_TYPE) or with SCRIPT_DEBUG; minified in production.
+	 */
+	public static function asset_suffix() {
+		if ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) {
+			return '';
+		}
+
+		// Before WordPress 5.5 there are no environment types: assume production.
+		$environment = function_exists( 'wp_get_environment_type' ) ? wp_get_environment_type() : 'production';
+
+		return 'production' === $environment ? '.min' : '';
+	}
+
 	public static function defaults() {
 		return array(
 			'type'  => 'clasico',
+			'image' => 0,
+			'size'  => 32,
 			'color' => self::WHITE,
 			'scope' => 'all',
 			'posts' => array(),
@@ -79,8 +119,17 @@ class copos_de_nieve_settings {
 		$input = is_array( $input ) ? $input : array();
 		$clean = self::defaults();
 
-		if ( isset( $input['type'] ) && array_key_exists( $input['type'], self::types() ) ) {
+		if ( isset( $input['type'] ) && ( 'imagen' === $input['type'] || array_key_exists( $input['type'], self::types() ) ) ) {
 			$clean['type'] = $input['type'];
+		}
+
+		$image = isset( $input['image'] ) ? absint( $input['image'] ) : 0;
+		if ( $image && wp_attachment_is_image( $image ) ) {
+			$clean['image'] = $image;
+		}
+
+		if ( ! empty( $input['size'] ) ) {
+			$clean['size'] = min( 128, max( 8, absint( $input['size'] ) ) );
 		}
 
 		// The form sends a preset in color_choice; "custom" means use the color field.
@@ -117,6 +166,7 @@ class copos_de_nieve_settings {
 			self::BLUE  => __( 'Azulado', 'copos-de-nieve' ),
 		);
 		$choice   = isset( $presets[ $color ] ) ? $color : 'custom';
+		$preview  = self::image_url( $settings['image'], 'thumbnail' );
 		$groups   = array(
 			'page' => __( 'Páginas', 'copos-de-nieve' ),
 			'post' => __( 'Entradas', 'copos-de-nieve' ),
@@ -138,7 +188,27 @@ class copos_de_nieve_settings {
 										<?php echo esc_html( $type['label'] ); ?>
 									</label>
 								<?php endforeach; ?>
+								<label style="display:inline-block">
+									<input type="radio" name="<?php echo esc_attr( $name ); ?>[type]" value="imagen" <?php checked( $settings['type'], 'imagen' ); ?>>
+									<?php esc_html_e( 'Imagen propia', 'copos-de-nieve' ); ?>
+								</label>
 							</fieldset>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Imagen del copo', 'copos-de-nieve' ); ?></th>
+						<td>
+							<input type="hidden" id="copos-image-id" name="<?php echo esc_attr( $name ); ?>[image]" value="<?php echo (int) $settings['image']; ?>">
+							<img id="copos-image-preview" src="<?php echo esc_url( $preview ); ?>" alt="" style="display:block;max-width:96px;height:auto;margin-bottom:8px" <?php echo $preview ? '' : 'hidden'; ?>>
+							<button type="button" class="button" id="copos-image-select" data-title="<?php esc_attr_e( 'Imagen del copo', 'copos-de-nieve' ); ?>"><?php esc_html_e( 'Subir o elegir imagen', 'copos-de-nieve' ); ?></button>
+							<button type="button" class="button-link" id="copos-image-remove" <?php echo $preview ? '' : 'hidden'; ?>><?php esc_html_e( 'Quitar', 'copos-de-nieve' ); ?></button>
+							<p class="description"><?php esc_html_e( 'Mejor un PNG con fondo transparente. El color no se aplica a las imágenes.', 'copos-de-nieve' ); ?></p>
+							<p>
+								<label>
+									<?php esc_html_e( 'Ancho en píxeles:', 'copos-de-nieve' ); ?>
+									<input type="number" class="small-text" min="8" max="128" name="<?php echo esc_attr( $name ); ?>[size]" value="<?php echo (int) $settings['size']; ?>">
+								</label>
+							</p>
 						</td>
 					</tr>
 					<tr>

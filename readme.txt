@@ -3,7 +3,7 @@ Tags: snow, snowflakes, christmas, winter, animation
 Requires at least: 4.0
 Tested up to: 7.2
 Requires PHP: 7.0
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,7 +13,7 @@ Snowflakes falling all over your WordPress site.
 
 Fill your WordPress site with falling snowflakes. Activate the plugin and the snow appears on every page. Under Settings > Copos de Nieve you can choose:
 
-* The snowflake shape (four available).
+* The snowflake shape (four available) or your own image, with its width.
 * Its color: white, bluish or any other.
 * Where it snows: the whole site or only selected pages and posts.
 
@@ -27,6 +27,10 @@ The CSS is based on [CSSnowflakes](https://pajasevi.github.io/CSSnowflakes/).
 2. Activate the plugin from the Plugins screen.
 
 == Changelog ==
+
+= 1.2.0 =
+* Use your own image as a snowflake.
+* Minified CSS and JS in production; unminified in local, development and staging environments.
 
 = 1.1.0 =
 * New settings page: snowflake shape, color and where to show the snow.
